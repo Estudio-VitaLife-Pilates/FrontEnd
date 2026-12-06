@@ -5,6 +5,9 @@ const URL_BASE = "/api";
 const cliente = axios.create({
   baseURL: URL_BASE,
   withCredentials: true, // envia o cookie httpOnly de autenticação em toda requisição
+  withXSRFToken: true, // lê o cookie XSRF-TOKEN e manda de volta no header X-XSRF-TOKEN (proteção CSRF do backend)
+  xsrfCookieName: "XSRF-TOKEN",
+  xsrfHeaderName: "X-XSRF-TOKEN",
   headers: {
     "Content-Type": "application/json",
   },
