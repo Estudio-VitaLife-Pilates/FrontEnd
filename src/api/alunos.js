@@ -8,13 +8,20 @@ export function listarAlunosDetalhado() {
   return api.get("/alunos/details");
 }
 
-export function listarAlunosDetalhadoPaginado(pagina = 0, tamanho = 10) {
+export function listarAlunosDetalhadoPaginado(pagina = 0, tamanho = 10, filtros = {}) {
   return api.get("/alunos", {
     params: {
       page: pagina,
       size: tamanho,
+      busca: filtros.busca || undefined,
+      status: filtros.status || undefined,
+      ids: filtros.ids && filtros.ids.length > 0 ? filtros.ids : undefined,
     },
   });
+}
+
+export function obterContagemAlunos() {
+  return api.get("/alunos/contagem");
 }
 
 export function buscarAlunoPorId(id) {

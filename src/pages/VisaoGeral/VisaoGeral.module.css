@@ -467,6 +467,12 @@
   justify-content: space-between;
   padding: 16px 24px 17px;
   border-bottom: 0.8px solid #e8e8e8;
+  flex-shrink: 0;
+}
+
+.corpo-lista {
+  max-height: 420px;
+  overflow-y: auto;
 }
 
 .link-ver-todos {

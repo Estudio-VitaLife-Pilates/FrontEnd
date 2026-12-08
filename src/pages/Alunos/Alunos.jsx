@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import styles from "./Alunos.module.css";
 import { Navbar } from "../../components/Navbar/Navbar";
 import {
   cadastrarAluno,
   listarAlunosDetalhadoPaginado,
+  obterContagemAlunos,
 } from "../../api/alunos";
 import { listarAlunosDaTurma, listarTurmas } from "../../api/turmas";
 import { listarAlunosAguardandoReagendamento } from "../../api/aulas";
@@ -71,12 +72,16 @@ export default function Alunos() {
 
   // Estados dos filtros
   const [busca, setBusca] = useState("");
+  const [buscaDebounced, setBuscaDebounced] = useState("");
   const [filtroStatus, setFiltroStatus] = useState(searchParams.get("status") ?? "");
 
   // Estados da paginação
   const [pagina, setPagina] = useState(0);
   const [totalPaginas, setTotalPaginas] = useState(0);
   const [totalRegistros, setTotalRegistros] = useState(0);
+
+  // Contagem geral de alunos (independente de página/filtro)
+  const [contagem, setContagem] = useState({ total: 0, ativos: 0, inativos: 0 });
 
   const tamanhoPagina = 10;
 
@@ -89,17 +94,23 @@ export default function Alunos() {
   const [cepValido, setCepValido] = useState(false);
 
   // Carrega alunos e turmas da página solicitada
-  function carregarTudo(paginaAtual = pagina) {
+  function carregarTudo(paginaAtual = pagina, buscaAtual = buscaDebounced, statusAtual = filtroStatus) {
     setCarregando(true);
     setErro(null);
 
-    Promise.all([
-      listarAlunosDetalhadoPaginado(paginaAtual, tamanhoPagina),
-      listarTurmas(),
-      listarAlunosAguardandoReagendamento(),
-    ])
-      .then(([respostaAlunos, dadosTurmas, idsAguardando]) => {
-        setIdsAguardandoReagendamento(idsAguardando ?? []);
+    listarAlunosAguardandoReagendamento().then((idsAguardando) => {
+      const idsAguardandoAtual = idsAguardando ?? [];
+      setIdsAguardandoReagendamento(idsAguardandoAtual);
+
+      Promise.all([
+        listarAlunosDetalhadoPaginado(paginaAtual, tamanhoPagina, {
+          busca: buscaAtual,
+          status: statusAtual,
+          ids: statusAtual === "AGUARDANDO_REAGENDAMENTO" ? idsAguardandoAtual : undefined,
+        }),
+        listarTurmas(),
+      ])
+      .then(([respostaAlunos, dadosTurmas]) => {
 
         // Aceita resposta Axios ou dados já tratados pelo api.js
         const dadosPaginados = respostaAlunos?.data ?? respostaAlunos;
@@ -158,38 +169,48 @@ export default function Alunos() {
       .finally(() => {
         setCarregando(false);
       });
+    });
   }
 
-  // Recarrega os dados sempre que a página mudar
+  // Aguarda o usuário parar de digitar antes de disparar a busca
   useEffect(() => {
-    carregarTudo(pagina);
-  }, [pagina]);
+    const temporizador = setTimeout(() => {
+      setBuscaDebounced(busca);
+    }, 400);
 
-  // Aplica os filtros sobre os alunos da página atual
-  const alunosFiltrados = useMemo(() => {
-    const buscaMinuscula = busca.toLowerCase();
+    return () => clearTimeout(temporizador);
+  }, [busca]);
 
-    return alunos.filter((aluno) => {
-      const bateBusca =
-        !busca ||
-        (aluno.nome ?? "").toLowerCase().includes(buscaMinuscula) ||
-        (aluno.telefone ?? "").includes(busca);
+  // Volta para a primeira página sempre que o filtro mudar
+  useEffect(() => {
+    setPagina(0);
+  }, [buscaDebounced, filtroStatus]);
 
-      const bateStatus =
-        !filtroStatus ||
-        (filtroStatus === "ATIVO" && aluno.ativo) ||
-        (filtroStatus === "INATIVO" && !aluno.ativo) ||
-        (filtroStatus === "AGUARDANDO_REAGENDAMENTO" &&
-          idsAguardandoReagendamento.includes(aluno.id));
+  // Recarrega os dados sempre que a página ou os filtros mudarem
+  useEffect(() => {
+    carregarTudo(pagina, buscaDebounced, filtroStatus);
+  }, [pagina, buscaDebounced, filtroStatus]);
 
-      return bateBusca && bateStatus;
-    });
-  }, [alunos, busca, filtroStatus, idsAguardandoReagendamento]);
+  // Contagem geral de alunos (ativos/inativos/total no sistema, não só na página atual)
+  useEffect(() => {
+    obterContagemAlunos()
+      .then((resposta) => {
+        const dados = resposta?.data ?? resposta;
+        setContagem({
+          total: dados?.total ?? 0,
+          ativos: dados?.ativos ?? 0,
+          inativos: dados?.inativos ?? 0,
+        });
+      })
+      .catch(() => {});
+  }, [alunos]);
+
+  const alunosFiltrados = alunos;
 
   // Indicadores
-  const totalAlunos = totalRegistros;
-  const totalAtivos = alunos.filter((a) => a.ativo).length;
-  const totalInativos = alunos.filter((a) => !a.ativo).length;
+  const totalAlunos = contagem.total;
+  const totalAtivos = contagem.ativos;
+  const totalInativos = contagem.inativos;
 
   // Modal de cadastro
   function abrirModal() {
@@ -347,7 +368,7 @@ export default function Alunos() {
 
               <div
                 className={styles["cartao-kpi"]}
-                title="Alunos com status ativo entre os exibidos nesta página da listagem."
+                title="Total de alunos com status ativo no sistema."
               >
                 <span className={styles["rotulo-kpi"]}>
                   Alunos ativos
@@ -358,13 +379,13 @@ export default function Alunos() {
                 </span>
 
                 <span className={styles["legenda-kpi"]}>
-                  ativos nesta página
+                  ativos no sistema
                 </span>
               </div>
 
               <div
                 className={styles["cartao-kpi"]}
-                title="Alunos com status inativo entre os exibidos nesta página da listagem."
+                title="Total de alunos com status inativo no sistema."
               >
                 <span className={styles["rotulo-kpi"]}>
                   Alunos inativos
@@ -375,7 +396,7 @@ export default function Alunos() {
                 </span>
 
                 <span className={styles["legenda-kpi"]}>
-                  inativos nesta página
+                  inativos no sistema
                 </span>
               </div>
             </div>

@@ -402,38 +402,40 @@ export default function VisaoGeral() {
                   </button>
                 </div>
 
-                {alunosRecentes.length === 0 ? (
-                  <p className={styles["mensagem-info"]}>Nenhum aluno cadastrado recentemente.</p>
-                ) : (
-                  alunosRecentes.map((aluno, indice) => (
-                    <button
-                      type="button"
-                      className={styles["linha-aluno-recente"]}
-                      key={aluno.id}
-                      onClick={() => navigate(`/alunos/${aluno.id}`)}
-                    >
-                      <div
-                        className={styles["avatar-recente"]}
-                        style={{ background: CORES_AVATAR[indice % CORES_AVATAR.length] }}
+                <div className={styles["corpo-lista"]}>
+                  {alunosRecentes.length === 0 ? (
+                    <p className={styles["mensagem-info"]}>Nenhum aluno cadastrado recentemente.</p>
+                  ) : (
+                    alunosRecentes.map((aluno, indice) => (
+                      <button
+                        type="button"
+                        className={styles["linha-aluno-recente"]}
+                        key={aluno.id}
+                        onClick={() => navigate(`/alunos/${aluno.id}`)}
                       >
-                        {formatarIniciais(aluno.nome)}
-                      </div>
-                      <div className={styles["info-aluno-recente"]}>
-                        <p className={styles["nome-aluno-recente"]}>{aluno.nome}</p>
-                        <p className={styles["telefone-aluno-recente"]}>{aluno.telefone || "—"}</p>
-                      </div>
-                      <div className={styles["meta-aluno-recente"]}>
-                        <span className={styles["badge-plano"]}>
-                          {aluno.frequenciaSemanal ? `${aluno.frequenciaSemanal}x/sem` : "—"}
-                          {aluno.nomePlano ? ` · ${aluno.nomePlano}` : ""}
-                        </span>
-                        <span className={styles["data-aluno-recente"]}>
-                          {formatarCadastroRelativo(aluno.dataCadastro)}
-                        </span>
-                      </div>
-                    </button>
-                  ))
-                )}
+                        <div
+                          className={styles["avatar-recente"]}
+                          style={{ background: CORES_AVATAR[indice % CORES_AVATAR.length] }}
+                        >
+                          {formatarIniciais(aluno.nome)}
+                        </div>
+                        <div className={styles["info-aluno-recente"]}>
+                          <p className={styles["nome-aluno-recente"]}>{aluno.nome}</p>
+                          <p className={styles["telefone-aluno-recente"]}>{aluno.telefone || "—"}</p>
+                        </div>
+                        <div className={styles["meta-aluno-recente"]}>
+                          <span className={styles["badge-plano"]}>
+                            {aluno.frequenciaSemanal ? `${aluno.frequenciaSemanal}x/sem` : "—"}
+                            {aluno.nomePlano ? ` · ${aluno.nomePlano}` : ""}
+                          </span>
+                          <span className={styles["data-aluno-recente"]}>
+                            {formatarCadastroRelativo(aluno.dataCadastro)}
+                          </span>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
               </div>
 
               <div className={styles["cartao-agenda"]}>
@@ -459,31 +461,33 @@ export default function VisaoGeral() {
                   </div>
                 </div>
 
-                {aulasHoje.length === 0 ? (
-                  <p className={styles["mensagem-info"]}>Nenhuma aula programada.</p>
-                ) : (
-                  aulasHoje.map((aula, indice) => (
-                    <button
-                      type="button"
-                      className={styles["linha-agenda"]}
-                      key={aula.id}
-                      onClick={() => aula.turmaId && navigate(`/turmas/${aula.turmaId}`)}
-                      disabled={!aula.turmaId}
-                    >
-                      <span className={styles["hora-agenda"]}>{formatarHoraCurta(aula.horaInicio)}</span>
-                      <span
-                        className={styles["ponto-agenda"]}
-                        style={{ background: CORES_SERIE[indice % CORES_SERIE.length] }}
-                      />
-                      <div className={styles["info-agenda"]}>
-                        <p className={styles["professor-agenda"]}>{aula.professorNome || "—"}</p>
-                        <p className={styles["detalhe-agenda"]}>
-                          {NOMES_DIA_CURTO[aula.turmaDiaSemana] ?? aula.turmaDiaSemana}, {formatarHoraCurta(aula.horaInicio)} · {aula.totalAlunos} alunos
-                        </p>
-                      </div>
-                    </button>
-                  ))
-                )}
+                <div className={styles["corpo-lista"]}>
+                  {aulasHoje.length === 0 ? (
+                    <p className={styles["mensagem-info"]}>Nenhuma aula programada.</p>
+                  ) : (
+                    aulasHoje.map((aula, indice) => (
+                      <button
+                        type="button"
+                        className={styles["linha-agenda"]}
+                        key={aula.id}
+                        onClick={() => aula.turmaId && navigate(`/turmas/${aula.turmaId}`)}
+                        disabled={!aula.turmaId}
+                      >
+                        <span className={styles["hora-agenda"]}>{formatarHoraCurta(aula.horaInicio)}</span>
+                        <span
+                          className={styles["ponto-agenda"]}
+                          style={{ background: CORES_SERIE[indice % CORES_SERIE.length] }}
+                        />
+                        <div className={styles["info-agenda"]}>
+                          <p className={styles["professor-agenda"]}>{aula.professorNome || "—"}</p>
+                          <p className={styles["detalhe-agenda"]}>
+                            {NOMES_DIA_CURTO[aula.turmaDiaSemana] ?? aula.turmaDiaSemana}, {formatarHoraCurta(aula.horaInicio)} · {aula.totalAlunos} alunos
+                          </p>
+                        </div>
+                      </button>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
 
